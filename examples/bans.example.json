@@ -1,0 +1,18 @@
+{
+  "bans": [
+    {
+      "id": "ban-1042",
+      "steamId": "7656119XXXXXXXXXX",
+      "reason": "Cheating: aimbot",
+      "note": "Seen by two admins.",
+      "evidence": ["https://example.com/clip"],
+      "bannedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "ban-1043",
+      "eosId": "<32 hexadecimal characters>",
+      "reason": "Mass teamkilling",
+      "expiresAt": "2030-01-01T00:00:00Z"
+    }
+  ]
+}

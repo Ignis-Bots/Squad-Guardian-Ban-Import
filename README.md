@@ -1,0 +1,216 @@
+# Squad Guardian ban import
+
+How partner organizations send their bans to Squad Guardian through the API.
+Cheating bans become Guardian shared bans, credited to your organization.
+Guardian keeps a record of every ban you send.
+
+- Endpoint: `POST https://api.guardianonlybans.com/v1/bans/import`
+- Machine-readable contract: [`openapi.json`](openapi.json) (OpenAPI 3.1)
+- Examples: [`examples/`](examples)
+- Questions and key requests: ask Guardian staff in the Guardian Discord
+
+There is no test mode. Every ban you send is real.
+
+## Contents
+
+- [Getting an import key](#getting-an-import-key)
+- [Sending bans](#sending-bans)
+- [Which bans are shared](#which-bans-are-shared)
+- [What you get back](#what-you-get-back)
+- [Sending again](#sending-again)
+- [Errors](#errors)
+- [Limits and good behaviour](#limits-and-good-behaviour)
+
+## Getting an import key
+
+Import keys are issued by Guardian staff. Ask in the Guardian Discord; a staff
+member creates a key for your organization and sends it to your
+organization's owner privately.
+
+- Guardian keeps only a one-way hash of the key, so a lost key cannot be shown
+  again: ask Guardian staff for a new one.
+- Keys start with `sg_live_`. Only a key made for importing can import, and a
+  key's permissions cannot be changed later; ask for a new key instead.
+- Keys do not expire. They stop working when Guardian staff revoke them or
+  your organization is disabled.
+- If a key may have leaked, ask Guardian staff to revoke it at once.
+- Revoking a key also cancels its bans that Guardian has not sent yet, when
+  Guardian reaches them in its queue. Until then, sending them again answers
+  `duplicate` and changes nothing, so send them again later with a new key.
+- Keep keys in a secret store or environment variable. Never put them in
+  source control, URLs, screenshots or logs.
+
+## Sending bans
+
+```http
+POST /v1/bans/import
+Host: api.guardianonlybans.com
+Authorization: Bearer <your key>
+Content-Type: application/json
+```
+
+```json
+{
+  "bans": [
+    {
+      "id": "ban-1042",
+      "steamId": "76561197960265728",
+      "reason": "Cheating: aimbot",
+      "note": "Seen by two admins.",
+      "evidence": ["https://example.com/clip"],
+      "bannedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "ban-1043",
+      "eosId": "00000000000000000000000000000000",
+      "reason": "Mass teamkilling",
+      "expiresAt": "2030-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+The player IDs above are examples only. Put your own players' IDs in their
+place.
+
+Send 1 to 50 bans per request. To send more, split them into batches;
+[`examples/import-bans.mjs`](examples/import-bans.mjs) does that for you.
+
+| Field       | Required                 | Rules                                                                                                                                                                                                                                                                 |
+| ----------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | yes                      | Your own ID for the ban, as a string: 1 to 100 characters: English letters (A–Z, a–z), digits, `.`, `_`, `:` or `-`, starting with a letter or digit. Unique within your organization, and only once in each request. Letter case counts: `Ban-1` and `ban-1` differ. |
+| `steamId`   | this, `eosId`, or both   | SteamID64 as a string (17 digits, starting `7656119`).                                                                                                                                                                                                                |
+| `eosId`     | this, `steamId`, or both | 32 hexadecimal characters, as a string. Letter case does not matter.                                                                                                                                                                                                  |
+| `reason`    | yes                      | One line, at most 190 characters. Decides whether the ban is shared (see below).                                                                                                                                                                                      |
+| `note`      | no                       | At most 1,000 characters. Line breaks and tabs are fine.                                                                                                                                                                                                              |
+| `evidence`  | no                       | Up to 5 `https://` links, each at most 500 characters.                                                                                                                                                                                                                |
+| `bannedAt`  | no                       | When you made the ban. Not in the future (up to 5 minutes ahead is allowed for clock differences). Shown in the note only.                                                                                                                                            |
+| `expiresAt` | no                       | When your ban ends. Must be in the future. Leave it out for a permanent ban.                                                                                                                                                                                          |
+| `game`      | no                       | Only `Squad` (the default) for now.                                                                                                                                                                                                                                   |
+
+- Dates look like `2026-12-01T10:00:00Z`: the date, a capital `T`, the time
+  with seconds (fractions of a second are fine), then `Z` or an offset such as
+  `+02:00`. Other forms are refused.
+- Leave out any field you do not use: `null` is refused, and so are unknown
+  fields.
+- `reason` may not contain control characters or invisible formatting
+  characters (zero-width spaces, soft hyphens, direction marks, emoji
+  variation selectors and similar characters).
+- `note` may contain line breaks and tabs. It may not contain other control
+  characters, text-direction controls, zero-width spaces or non-joiners, word
+  joiners, byte-order marks, or Unicode line and paragraph separators. Most
+  emoji are fine.
+
+## Which bans are shared
+
+Only the **reason** decides whether a ban is a cheating ban; the note and
+evidence never make a ban shared.
+
+- Start the reason of a cheating ban with `Cheating`, as in
+  `Cheating: aimbot`.
+- Do not mention cheating in the reason of any other ban. A reason such as
+  `Toxic, not cheating` may be treated as a cheating ban and shared.
+
+A cheating ban is also not shared if:
+
+- Guardian already has, or once had, a shared ban for the same player, or
+- a cheating ban for the same player was already imported and is waiting to
+  be sent or has been sent.
+
+## What you get back
+
+`202 Accepted`, with one result per ban in the order you sent them. For the
+request above:
+
+```json
+{
+  "data": {
+    "duplicates": 0,
+    "queued": 1,
+    "recorded": 1,
+    "results": [
+      { "id": "ban-1042", "status": "queued" },
+      { "id": "ban-1043", "status": "recorded" }
+    ]
+  }
+}
+```
+
+Sending the same request again answers `duplicate` for both bans.
+
+- `queued`: a cheating ban for a player Guardian has no shared ban for. It
+  should become a shared ban.
+- `recorded`: kept by Guardian but not shared, because one of these is true:
+  - the reason is not a cheating reason;
+  - Guardian already has, or had, a shared ban for the player;
+  - a cheating ban for the player was already imported and is waiting to be
+    sent or has been sent.
+
+  Guardian does not say which, to protect players' privacy.
+
+- `duplicate`: your organization already sent this `id`. Nothing changes,
+  even if the fields differ, so a request that timed out is safe to send
+  again.
+
+`202` means accepted, not yet on BattleMetrics.
+
+## Sending again
+
+- If your key is revoked, or your organization is disabled, before a queued
+  ban is sent, Guardian cancels it when it reaches it in its queue. After
+  that you can send the same `id` again with a working key, and Guardian
+  handles it as a new ban. Before that, the answer is `duplicate`, so send
+  it again later.
+- If BattleMetrics refuses a ban, or Guardian cannot send it, you can also
+  send the same `id` again; Guardian then handles it as a new ban.
+- If Guardian cannot tell whether BattleMetrics received a ban, it does not
+  try again, and the `id` stays used: sending it again answers `duplicate`.
+  Ask Guardian staff to check it.
+- A ban that expires before Guardian sends it is skipped. Its `id` stays used.
+- Guardian does not tell you when any of this happens. If a `queued` ban does
+  not appear as a shared ban, send it again. If the answer is `duplicate`,
+  ask Guardian staff.
+
+There is no way yet to update, remove or check the status of an imported ban
+through the API. Ask Guardian staff.
+
+## Errors
+
+A request with any invalid ban is refused as a whole with `400`, listing up
+to 20 problems. In `path`, `bans.0` is the first ban of that request:
+
+```json
+{
+  "error": "invalid_request",
+  "issues": [
+    { "message": "needs steamId, eosId or both", "path": "bans.0.steamId" }
+  ],
+  "requestId": "..."
+}
+```
+
+| Status | `error`                  | Meaning                                                                                                                                                                                    |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `400`  | `invalid_request`        | A ban failed validation (`issues` lists the problems), or the body is not valid JSON (no `issues`). JSON sent as `text/plain` also gets `400`. Nothing was recorded.                       |
+| `401`  | `unauthorized`           | Missing, malformed, unknown or revoked key, or your organization is disabled.                                                                                                              |
+| `403`  | `insufficient_scope`     | The key was not made for importing. Ask Guardian staff for an import key.                                                                                                                  |
+| `413`  | `invalid_request`        | The body is larger than 262,144 bytes (256 KiB). Send fewer bans per request.                                                                                                              |
+| `415`  | `invalid_request`        | The `Content-Type` header is missing, or is a type Guardian does not read, such as form data. Send `Content-Type: application/json`.                                                       |
+| `429`  | `import_backlog_full`    | This request would put more than 500 of your organization's bans in the queue. The answer gives `pending` (waiting now) and `maximumPending` (500). Nothing was recorded. Try again later. |
+| `429`  | `rate_limit_exceeded`    | More than 30 requests in one minute from your IP address. Wait the number of seconds in the `Retry-After` header.                                                                          |
+| `500`  | `internal_server_error`  | Something went wrong on Guardian's side. Sending again is safe; if it keeps failing, send the `requestId` to Guardian staff.                                                               |
+| `503`  | `ban_import_unavailable` | Importing is switched off on Guardian's side. Try again later.                                                                                                                             |
+
+## Limits and good behaviour
+
+- 1 to 50 bans per request, in a body of at most 262,144 bytes. Fifty bans
+  with long notes in non-Latin scripts can go over this; if you get `413`, send
+  fewer.
+- 30 requests a minute from one IP address. Refused requests count too.
+- At most 500 of your organization's bans waiting to be sent at once.
+- Use a timeout. Retry `429` and `5xx` only after waiting, with exponential
+  backoff and jitter. After `429 rate_limit_exceeded`, wait at least the
+  `Retry-After` seconds. After `429 import_backlog_full`, wait minutes, not
+  seconds.
+- Retrying is safe: sending the same `id` again never puts a second ban on
+  BattleMetrics.
