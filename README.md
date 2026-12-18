@@ -7,7 +7,8 @@ Guardian keeps a record of every ban you send with a live key.
 - Endpoint: `POST https://api.guardianonlybans.com/v1/bans/import`
 - Machine-readable contract: [`openapi.json`](openapi.json) (OpenAPI 3.1)
 - Examples: [`examples/`](examples)
-- Questions and key requests: ask Guardian staff in the Guardian Discord
+- Keys: your organization's owner [applies in the Guardian Discord](#getting-an-import-key)
+- Questions: ask Guardian staff in the Guardian Discord
 
 Every ban you send with a live key is real. To try your integration first, use
 a [test key](#testing-with-a-test-key).
@@ -25,15 +26,39 @@ a [test key](#testing-with-a-test-key).
 
 ## Getting an import key
 
-Import keys are issued by Guardian staff. Ask in the Guardian Discord; a staff
-member creates a key for your organization and sends it to your
-organization's owner privately.
+Your organization's owner applies for keys in the Guardian Discord. Only the
+Discord account Guardian has on record as the owner of an active partner
+organization can apply; anyone else should ask their owner.
+
+1. Run `/myguardian request-api-key` in the Guardian Discord, or press
+   **Apply for an API key** where Guardian staff have posted the panel.
+2. Fill in the form: the organization (if you own more than one), which keys
+   you need (a **live import key**, a **test key**, or both), a label for the
+   key, and what it will be used for. An organization can have one open
+   application at a time: from when you apply until it is declined, the key
+   is shown, or 7 days pass after approval. So ask for every key you need in
+   the same application.
+3. Guardian staff review it. Until then, stay in the Guardian Discord, allow
+   direct messages from its members, and don't block the Guardian bot: staff
+   cannot approve an application Guardian cannot DM you about. If they
+   decline, or withdraw an approval before you show the key, Guardian DMs you
+   the reason.
+4. If they approve, Guardian sends you a DM with a **Show my key** button
+   (**Show my keys** if you asked for both). The button works for 7 days from
+   approval (the DM says until when); after that, apply again.
+5. Press it when you are ready to copy the key. You must still be the owner,
+   and the organization active. Guardian creates the key (or keys) at that
+   moment, shows them once, only to you, and removes the button from the DM.
+   Discord removes the message with the keys when you dismiss it or restart
+   the app, so copy them straight into your secret store.
+
+If you cannot use the form, ask Guardian staff.
 
 - Guardian keeps only a one-way hash of the key, so a lost key cannot be shown
-  again: ask Guardian staff for a new one.
+  again: ask Guardian staff to revoke it, then apply for a new one.
 - Live keys start with `sg_live_`, test keys with `sg_test_`. Only a key made
   for importing can import, and a key's permissions cannot be changed later;
-  ask for a new key instead.
+  apply for a new key instead.
 - Keys do not expire. They stop working when Guardian staff revoke them or
   your organization is disabled.
 - If a key may have leaked, ask Guardian staff to revoke it at once.
@@ -45,7 +70,11 @@ organization's owner privately.
 
 ## Testing with a test key
 
-While you build your integration, ask Guardian staff for a **test key** as well.
+While you build your integration, ask for a **test key** as well: choose
+**Test key** when you apply, together with **Live import key** if you need one
+too. If you already have a live key, apply for a test key on its own once your
+organization has no other open application.
+
 Test keys start with `sg_test_`. Send requests to the same URL in the same way,
 and you get the same checks and the same `202` answer, but **no ban is stored
 and nothing reaches BattleMetrics**. (Guardian still records when and from
@@ -248,7 +277,7 @@ to 20 problems. In `path`, `bans.0` is the first ban of that request:
 | ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `400`  | `invalid_request`        | A ban failed validation (`issues` lists the problems), or the body is not valid JSON (no `issues`). JSON sent as `text/plain` also gets `400`. Nothing was recorded.                       |
 | `401`  | `unauthorized`           | Missing, malformed, unknown or revoked key, or your organization is disabled.                                                                                                              |
-| `403`  | `insufficient_scope`     | The key was not made for importing. Ask Guardian staff for an import key.                                                                                                                  |
+| `403`  | `insufficient_scope`     | The key was not made for importing. Apply for a live import key.                                                                                                                           |
 | `413`  | `invalid_request`        | The body is larger than 262,144 bytes (256 KiB). Send fewer bans per request.                                                                                                              |
 | `415`  | `invalid_request`        | The `Content-Type` header is missing, or is a type Guardian does not read, such as form data. Send `Content-Type: application/json`.                                                       |
 | `429`  | `import_backlog_full`    | This request would put more than 500 of your organization's bans in the queue. The answer gives `pending` (waiting now) and `maximumPending` (500). Nothing was recorded. Try again later. |

@@ -238,7 +238,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "sg_live_… or sg_test_…",
-        "description": "Organization key issued by Guardian staff; ask in the Guardian Discord. Keys start with `sg_live_` (test keys: `sg_test_`), do not expire, and stop working when revoked or when the organization is disabled."
+        "description": "Organization key. Your organization's owner applies for one in the Guardian Discord with `/myguardian request-api-key`. Keys start with `sg_live_` (test keys: `sg_test_`), do not expire, and stop working when revoked or when the organization is disabled."
       }
     },
     "responses": {
