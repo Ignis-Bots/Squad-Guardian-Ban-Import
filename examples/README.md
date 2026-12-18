@@ -1,6 +1,7 @@
 # Examples
 
-There is no test mode: every ban you send is real.
+Every ban you send with a live key is real; while you build, use a
+[test key](../README.md#testing-with-a-test-key), which stores no bans.
 [`bans.example.json`](bans.example.json) has placeholder player IDs, so
 Guardian refuses it until you replace them. Put your real bans in their place.
 

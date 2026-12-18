@@ -3,7 +3,7 @@
   "info": {
     "title": "Squad Guardian ban import API",
     "version": "1.0.0",
-    "description": "Send your organization's bans to Squad Guardian. Cheating bans become Guardian shared bans credited to your organization. Guardian keeps a record of every ban you send."
+    "description": "Send your organization's bans to Squad Guardian. Cheating bans become Guardian shared bans credited to your organization. Guardian keeps a record of every ban you send with a live key."
   },
   "servers": [
     {
@@ -26,7 +26,7 @@
       "post": {
         "operationId": "importBansV1",
         "summary": "Import partner bans",
-        "description": "Send up to 50 bans per request with an import key (scope `bans:import`). There is no test mode: every ban is real. Every new ban is recorded against your organization. A ban whose reason Guardian treats as cheating (see the `reason` field), for a player Guardian has no shared ban for, is `queued` to become a shared ban credited to your organization. Every other ban is `recorded` only. An ID your organization already sent is `duplicate` and changes nothing, so a request can be retried safely. A `202` means accepted, not yet on BattleMetrics.",
+        "description": "Send up to 50 bans per request with an import key (scope `bans:import`). Every new ban is recorded against your organization. A ban whose reason Guardian treats as cheating (see the `reason` field), for a player Guardian has no shared ban for, is `queued` to become a shared ban credited to your organization. Every other ban is `recorded` only. An ID your organization already sent is `duplicate` and changes nothing, so a request can be retried safely. A `202` means accepted, not yet on BattleMetrics. With a test key (`sg_test_…`, scope `bans:import:test`) the same checks run and the answer has the same shape plus `test: true` and each ban's `reason` and `note` after HTML is removed, but no ban is stored, queued or sent and the backlog limit is not checked; there `queued` only means the reason counts as cheating, and `duplicate` means your organization already sent that ID with a live key.",
         "tags": ["Bans"],
         "requestBody": {
           "required": true,
@@ -87,6 +87,31 @@
                         ]
                       }
                     }
+                  },
+                  "testKey": {
+                    "summary": "The same request with a test key",
+                    "value": {
+                      "data": {
+                        "duplicates": 0,
+                        "queued": 1,
+                        "recorded": 1,
+                        "results": [
+                          {
+                            "id": "ban-1042",
+                            "note": "Seen by two admins.",
+                            "reason": "Cheating: aimbot",
+                            "status": "queued"
+                          },
+                          {
+                            "id": "ban-1043",
+                            "note": null,
+                            "reason": "Mass teamkilling",
+                            "status": "recorded"
+                          }
+                        ],
+                        "test": true
+                      }
+                    }
                   }
                 }
               }
@@ -120,7 +145,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The key does not have `bans:import` scope.",
+            "description": "The key is not an import key (scope `bans:import` or, for a test key, `bans:import:test`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -212,8 +237,8 @@
       "partnerKey": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "sg_live_…",
-        "description": "Organization key issued by Guardian staff; ask in the Guardian Discord. Keys start with `sg_live_`, do not expire, and stop working when revoked or when the organization is disabled."
+        "bearerFormat": "sg_live_… or sg_test_…",
+        "description": "Organization key issued by Guardian staff; ask in the Guardian Discord. Keys start with `sg_live_` (test keys: `sg_test_`), do not expire, and stop working when revoked or when the organization is disabled."
       }
     },
     "responses": {
@@ -356,10 +381,18 @@
                     "id": {
                       "type": "string"
                     },
+                    "note": {
+                      "type": ["string", "null"],
+                      "description": "Test keys only: the note after HTML is removed, as a live import would use it."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Test keys only: the reason after HTML is removed, as a live import would use it."
+                    },
                     "status": {
                       "type": "string",
                       "enum": ["queued", "recorded", "duplicate"],
-                      "description": "`queued`: should become a shared ban. `recorded`: kept, not sent (not a cheating reason, Guardian already has or had a shared ban for the player, or a cheating ban for the player was already imported and is waiting to be sent or has been sent). `duplicate`: your organization already sent this ID."
+                      "description": "`queued`: should become a shared ban (with a test key: the reason counts as cheating). `recorded`: kept, not sent (with a test key: not a cheating reason; otherwise not a cheating reason, Guardian already has or had a shared ban for the player, or a cheating ban for the player was already imported and is waiting to be sent or has been sent). `duplicate`: your organization already sent this ID."
                     }
                   }
                 }
@@ -367,6 +400,11 @@
               "recorded": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "test": {
+                "type": "boolean",
+                "const": true,
+                "description": "Present only in an answer to a test key: no ban was stored, queued or sent."
               }
             }
           }

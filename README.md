@@ -2,18 +2,20 @@
 
 How partner organizations send their bans to Squad Guardian through the API.
 Cheating bans become Guardian shared bans, credited to your organization.
-Guardian keeps a record of every ban you send.
+Guardian keeps a record of every ban you send with a live key.
 
 - Endpoint: `POST https://api.guardianonlybans.com/v1/bans/import`
 - Machine-readable contract: [`openapi.json`](openapi.json) (OpenAPI 3.1)
 - Examples: [`examples/`](examples)
 - Questions and key requests: ask Guardian staff in the Guardian Discord
 
-There is no test mode. Every ban you send is real.
+Every ban you send with a live key is real. To try your integration first, use
+a [test key](#testing-with-a-test-key).
 
 ## Contents
 
 - [Getting an import key](#getting-an-import-key)
+- [Testing with a test key](#testing-with-a-test-key)
 - [Sending bans](#sending-bans)
 - [Which bans are shared](#which-bans-are-shared)
 - [What you get back](#what-you-get-back)
@@ -29,8 +31,9 @@ organization's owner privately.
 
 - Guardian keeps only a one-way hash of the key, so a lost key cannot be shown
   again: ask Guardian staff for a new one.
-- Keys start with `sg_live_`. Only a key made for importing can import, and a
-  key's permissions cannot be changed later; ask for a new key instead.
+- Live keys start with `sg_live_`, test keys with `sg_test_`. Only a key made
+  for importing can import, and a key's permissions cannot be changed later;
+  ask for a new key instead.
 - Keys do not expire. They stop working when Guardian staff revoke them or
   your organization is disabled.
 - If a key may have leaked, ask Guardian staff to revoke it at once.
@@ -39,6 +42,45 @@ organization's owner privately.
   `duplicate` and changes nothing, so send them again later with a new key.
 - Keep keys in a secret store or environment variable. Never put them in
   source control, URLs, screenshots or logs.
+
+## Testing with a test key
+
+While you build your integration, ask Guardian staff for a **test key** as well.
+Test keys start with `sg_test_`. Send requests to the same URL in the same way,
+and you get the same checks and the same `202` answer, but **no ban is stored
+and nothing reaches BattleMetrics**. (Guardian still records when and from
+which address the key was last used.) Send the same test as often as you like.
+
+A test answer has `"test": true`. Each result also shows the `reason` and `note`
+after HTML is removed: the text a live import would use.
+
+```json
+{
+  "data": {
+    "duplicates": 0,
+    "queued": 1,
+    "recorded": 1,
+    "results": [
+      { "id": "ban-1042", "note": "Seen by two admins.", "reason": "Cheating: aimbot", "status": "queued" },
+      { "id": "ban-1043", "note": null, "reason": "Mass teamkilling", "status": "recorded" }
+    ],
+    "test": true
+  }
+}
+```
+
+- `queued` in a test answer means the reason counts as cheating and the ban
+  would be sent. With a live key, the same ban may still be only `recorded`,
+  for example when Guardian has or had a shared ban for the player.
+- `duplicate` means your organization already sent that `id` with a live key
+  (see [Sending again](#sending-again) for bans that can be sent again).
+- Errors are the same as with a live key, except that a test key never gets
+  `429` `import_backlog_full`.
+- A test key can only check imports. It counts toward the same 30 requests a
+  minute as live requests from the same IP address.
+- When you switch to your live key, check that your code does not depend on
+  the `test`, `reason` or `note` fields; a live answer does not have them.
+- Ask Guardian staff to revoke the test key when you no longer need it.
 
 ## Sending bans
 
@@ -149,7 +191,7 @@ request above:
 }
 ```
 
-Sending the same request again answers `duplicate` for both bans.
+Sending the same request again with a live key answers `duplicate` for both bans.
 
 - `queued`: a cheating ban for a player Guardian has no shared ban for. It
   should become a shared ban.
