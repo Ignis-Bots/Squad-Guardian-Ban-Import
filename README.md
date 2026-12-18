@@ -100,6 +100,19 @@ Send 1 to 50 bans per request. To send more, split them into batches;
   characters, text-direction controls, zero-width spaces or non-joiners, word
   joiners, byte-order marks, or Unicode line and paragraph separators. Most
   emoji are fine.
+- `reason` and `note` are plain text. Guardian removes HTML from both before
+  storing them:
+  - Tags and comments are dropped.
+  - `<script>`, `<style>` and similar elements are dropped along with their
+    content.
+  - The text between tags is kept. `<p>` and `<br>` become line breaks in a
+    note and spaces in a reason.
+  - A link written as `<https://…>` keeps the link.
+  - Any other `<` followed by a letter, `/`, `!` or `?` (as in `<FTG>`)
+    becomes a full-width `＜`.
+  - A reason that is only HTML is refused with `400`. A note that is only HTML
+    counts as no note.
+  - Markdown is kept as written.
 
 ## Which bans are shared
 

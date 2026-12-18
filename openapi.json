@@ -273,12 +273,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 190,
-            "description": "One line, without control or invisible formatting characters. Becomes the BattleMetrics ban reason, and decides whether the ban can become a shared ban: start a cheating ban's reason with `Cheating`, and do not mention cheating in any other ban's reason (see the README)."
+            "description": "One line, without control or invisible formatting characters. Becomes the BattleMetrics ban reason, and decides whether the ban can become a shared ban: start a cheating ban's reason with `Cheating`, and do not mention cheating in any other ban's reason (see the README). HTML is removed (see the README); a reason that is only HTML is refused."
           },
           "note": {
             "type": "string",
             "maxLength": 1000,
-            "description": "Line breaks and tabs are allowed. Other control characters, text-direction controls, zero-width spaces and non-joiners, word joiners, byte-order marks and Unicode line and paragraph separators are not."
+            "description": "Line breaks and tabs are allowed. Other control characters, text-direction controls, zero-width spaces and non-joiners, word joiners, byte-order marks and Unicode line and paragraph separators are not. HTML is removed (see the README)."
           },
           "evidence": {
             "type": "array",
