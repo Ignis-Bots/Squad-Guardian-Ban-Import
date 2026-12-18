@@ -7,7 +7,8 @@ Guardian keeps a record of every ban you send with a live key.
 - Endpoint: `POST https://api.guardianonlybans.com/v1/bans/import`
 - Machine-readable contract: [`openapi.json`](openapi.json) (OpenAPI 3.1)
 - Examples: [`examples/`](examples)
-- Keys: your organization's owner [applies in the Guardian Discord](#getting-an-import-key)
+- Keys: [apply in the Guardian Discord](#getting-an-import-key), as your
+  organization's owner or for a community that is new to Guardian
 - Questions: ask Guardian staff in the Guardian Discord
 
 Every ban you send with a live key is real. To try your integration first, use
@@ -26,9 +27,12 @@ a [test key](#testing-with-a-test-key).
 
 ## Getting an import key
 
-Your organization's owner applies for keys in the Guardian Discord. Only the
-Discord account Guardian has on record as the owner of an active partner
-organization can apply; anyone else should ask their owner.
+You apply for keys in the Guardian Discord. If your community is already a
+Guardian partner, its owner applies: the Discord account Guardian has on record
+as the owner of the active partner organization. Administrators should ask the
+owner. If your community is not a Guardian partner yet, you can apply for an
+organization and its keys together; see
+[If your community is new to Guardian](#if-your-community-is-new-to-guardian).
 
 1. Run `/myguardian request-api-key` in the Guardian Discord, or press
    **Apply for an API key** where Guardian staff have posted the panel.
@@ -67,6 +71,63 @@ If you cannot use the form, ask Guardian staff.
   `duplicate` and changes nothing, so send them again later with a new key.
 - Keep keys in a secret store or environment variable. Never put them in
   source control, URLs, screenshots or logs.
+
+### If your community is new to Guardian
+
+If you do not own an active Guardian organization, the same button or command
+opens two forms instead of one:
+
+1. The first form asks about your community: its name, a permanent Discord
+   invite to it, its BattleMetrics organization ID (optional: the number at
+   the end of your organization's URL on `battlemetrics.com/rcon/orgs`), and,
+   optionally, the Discord user IDs of anyone else who needs Guardian access,
+   one per line. Then press **Continue**.
+2. The second form asks about the keys, as above. Send it within 30 minutes:
+   Guardian keeps your first answers only that long, or less if Guardian
+   restarts. Nothing is sent for review until you send the second form.
+
+For a Squad community, apply from the Discord account that has the
+`Squad Licensee Owner` role in the OWI Hosting Discord. The
+`Squad Licensee Admin` role is not enough: Guardian needs the owner to apply.
+
+You cannot apply this way if:
+
+- you administer an active Guardian organization (ask its owner, or Guardian
+  staff if your community is a different one);
+- you own a disabled Guardian organization (ask Guardian staff);
+- your BattleMetrics organization is already registered with Guardian (its
+  owner applies), or another open application names it;
+- a **Join the Guardians** application from you, or for that BattleMetrics
+  organization, is under review.
+
+You can have one such application open at a time.
+
+When Guardian staff approve it, Guardian sets up an organization for your
+community with you as its owner. It is a Guardian partner that sends its bans
+through this API instead of sharing BattleMetrics ban lists with Guardian. You
+get the Guardian role. Of the first 25 people you list, those in the Guardian
+Discord at that moment become its administrators and get the role too. Anyone
+else is skipped: once they are in the Guardian Discord, add them with
+`/myguardian add-admin`.
+
+You then get the **Show my key** button as in steps 4 and 5. Shortly after you
+show your keys, Guardian DMs you a one-use invite to its shared BattleMetrics
+ban list. If the 7 days pass first, the organization stays: apply again as its
+owner, with the one form.
+
+If staff decline the application, or withdraw the approval before you show
+your keys, Guardian removes any organization it set up for it, with its
+administrators, and takes the Guardian role from anyone left without an active
+Guardian organization. The organization stays if it was handed to another
+owner, has API keys or ban imports, or a **Join the Guardians** application is
+tied to it.
+
+If you later apply through **Join the Guardians** for the same community, and
+this organization is still yours and active, its approval uses it instead of
+creating a second one: it adds your BattleMetrics organization if you gave none
+here, or reuses this organization if you give the same ID. Its name and invite
+stay as they are. If you gave a different BattleMetrics organization ID here,
+ask Guardian staff before you apply.
 
 ## Testing with a test key
 
